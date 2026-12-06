@@ -14,6 +14,19 @@ class HashTable {
 public:
     HashTable() : buckets_(kInitialBuckets) {}
 
+    HashTable(const HashTable& other) : buckets_(kInitialBuckets) {
+        copyFrom(other);
+    }
+    HashTable& operator=(const HashTable& other) {
+        if (this != &other) {
+            clear();
+            copyFrom(other);
+        }
+        return *this;
+    }
+    HashTable(HashTable&&) = default;
+    HashTable& operator=(HashTable&&) = default;
+
     // Inserts or overwrites (last write wins)
     // Returns true if the key was new, false if it replaced an existing value
     bool set(const std::string& key, V value) {
@@ -85,6 +98,10 @@ private:
         V value;
         std::unique_ptr<Node> next;
     };
+
+    void copyFrom(const HashTable& other) {
+        other.forEach([this](const std::string& k, const V& v) { set(k, v); });
+    }
 
     static constexpr std::size_t kInitialBuckets = 16;
 

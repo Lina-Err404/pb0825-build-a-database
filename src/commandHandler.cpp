@@ -40,6 +40,30 @@ std::optional<std::string> CommandHandler::execute(
 
     const std::string cmd = upper(args[0]);
 
+    if (cmd == "BEGIN") {
+        if (inTransaction_)
+            return "ERROR already in transaction";
+        inTransaction_ = true;
+        store_.beginTransaction();
+        return std::string(kOk);
+    }
+
+    if (cmd == "ABORT") {
+        if (!inTransaction_)
+            return "ERROR no transaction";
+        inTransaction_ = false;
+        store_.abortTransaction();
+        return std::string(kOk);
+    }
+
+    if (cmd == "COMMIT") {
+        if (!inTransaction_)
+            return "ERROR no transaction";
+        inTransaction_ = false;
+        store_.commitTransaction();
+        return std::string(kOk);
+    }
+
     if (cmd == "SET") {
         if (args.size() < 3) 
             return makeWrongArgCountError(cmd);
@@ -120,6 +144,31 @@ std::optional<std::string> CommandHandler::execute(
         store_.flush();
         return std::string(kOk);    
     }
-    
+
+    if (cmd == "EXPIRE") {
+        if (args.size() != 3)
+            return makeWrongArgCountError(cmd);
+        long long seconds = 0;
+        if (!parseInteger(args[2], seconds))
+            return "ERROR value is not an integer";
+        return std::string(
+            store_.expireAt(args[1], Store::nowMs() + seconds * 1000) ? "1" : "0");
+    }
+
+    if (cmd == "TTL") {
+        if (args.size() != 2)
+            return makeWrongArgCountError(cmd);
+        return std::to_string(store_.ttlSeconds(args[1]));
+    }
+
+    if (cmd == "RANGE") {
+        if (args.size() != 3)
+            return makeWrongArgCountError(cmd);
+        std::string reply;
+        for (const auto& k : store_.range(args[1], args[2]))
+            reply += k + "\n";
+        return reply + "END";
+    }
+
     return "ERROR unknown command " + args[0];
     }

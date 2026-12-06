@@ -59,10 +59,45 @@ static void testDeleteAndFlushSurviveRestart() {
     std::remove(kPath);
 }
 
+static void testExpiryPersists() {
+    std::remove(kPath);
+    {
+        Store s(kPath);
+        s.set("a", "1");
+        s.expireAt("a", Store::nowMs() + 60000);
+    }
+    {
+        Store s(kPath);
+        long long t = s.ttlSeconds("a");
+        assert(t > 50 && t <= 60);
+    }
+    std::remove(kPath);
+}
+
+static void testAbortedTransactionNotPersisted() {
+    std::remove(kPath);
+    {
+        Store s(kPath);
+        s.set("a", "1");
+        s.beginTransaction();
+        s.set("a", "2");
+        s.abortTransaction();
+        s.beginTransaction();
+        s.set("b", "3");
+        s.commitTransaction();
+    }
+    Store s(kPath);
+    assert(*s.get("a") == "1");
+    assert(*s.get("b") == "3");
+    std::remove(kPath);
+}
+
 int main() {
     testPersistsAcrossRestart();
     testSurvivesTruncatedLastLine();
     testDeleteAndFlushSurviveRestart();
+    testExpiryPersists();
+    testAbortedTransactionNotPersisted();
     std::cout << "All store tests passed\n";
     return 0;
 }

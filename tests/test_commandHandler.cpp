@@ -110,6 +110,58 @@ static void testFlushDb() {
     assert(run(h, "GET A") == "");
 }
 
+static void testRange() {
+    std::remove(kTestDb);
+    Store s(kTestDb);
+    CommandHandler h(s);
+    run(h, "MSET d 4 a 1 c 3 b 2 e 5");
+    assert(run(h, "RANGE b d") == "b\nc\nd\nEND");
+    assert(run(h, "RANGE x z") == "END");
+    assert(run(h, "RANGE d \"\"") == "d\ne\nEND"); // empty end = unbounded
+}
+
+static void testExpireAndTtl() {
+    std::remove(kTestDb);
+    Store s(kTestDb);
+    CommandHandler h(s);
+    run(h, "SET a 1");
+    assert(run(h, "TTL a") == "-1");
+    assert(run(h, "EXPIRE a 100") == "1");
+    long long t = std::stoll(run(h, "TTL a"));
+    assert(t > 95 && t <= 100);
+    assert(run(h, "EXPIRE nope 10") == "0");
+    assert(run(h, "TTL nope") == "-2");
+    run(h, "EXPIRE a 0"); // already expired
+    assert(run(h, "GET a") == "");
+    assert(run(h, "TTL a") == "-2");
+
+}
+
+static void testTransactions() {
+    std::remove(kTestDb);
+    Store s(kTestDb);
+    CommandHandler h(s);
+    run(h, "SET a 1");
+    run(h, "BEGIN");
+    run(h, "SET a 2");
+    run(h, "ABORT");
+    assert(run(h, "GET a") == "1");
+
+    run(h, "BEGIN");
+    run(h, "SET a 3");
+    run(h, "COMMIT");
+    assert(run(h, "GET a") == "3");
+
+    run(h, "BEGIN");
+    run(h, "SET a 5");  // sees its own write
+    assert(run(h, "GET a") == "5");
+    run(h, "DEL a");
+    assert(run(h, "EXISTS a") == "0");
+    run(h, "ABORT");
+    assert(run(h, "GET a") == "3"); // back to the committed value
+}
+
+
 int main() {
     testSetGet();
     testOverwrite();
@@ -121,6 +173,9 @@ int main() {
     testMsetMget();
     testIncrDecr();
     testFlushDb();
+    testRange();
+    testExpireAndTtl();
+    testTransactions();
     std::cout << "All handler tests passed\n";
     return 0;
 }
