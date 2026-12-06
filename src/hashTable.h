@@ -11,12 +11,10 @@
 
 template <typename V>
 class HashTable {
-public:
+   public:
     HashTable() : buckets_(kInitialBuckets) {}
 
-    HashTable(const HashTable& other) : buckets_(kInitialBuckets) {
-        copyFrom(other);
-    }
+    HashTable(const HashTable& other) : buckets_(kInitialBuckets) { copyFrom(other); }
     HashTable& operator=(const HashTable& other) {
         if (this != &other) {
             clear();
@@ -91,7 +89,7 @@ public:
         }
     }
 
-private:
+   private:
     struct Node {
         Node(std::string k, V v) : key(std::move(k)), value(std::move(v)) {}
         std::string key;

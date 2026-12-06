@@ -8,7 +8,8 @@
 
 static void testSetGet() {
     HashTable<std::string> t;
-    assert(t.set("a", "1"));
+    const bool inserted = t.set("a", "1");
+    assert(inserted);
     assert(t.get("a") != nullptr && *t.get("a") == "1");
     assert(t.get("missing") == nullptr);
     assert(t.size() == 1);
@@ -17,7 +18,8 @@ static void testSetGet() {
 static void testOverwrite() {
     HashTable<std::string> t;
     t.set("a", "1");
-    assert(!t.set("a", "2")); // existing key >>> return false
+    const bool inserted = t.set("a", "2");
+    assert(!inserted);
     assert(*t.get("a") == "2");
     assert(t.size() == 1);
 }
@@ -41,8 +43,8 @@ static void testManyKeysForcesResize() {
         const int* v = t.get("key" + std::to_string(i));
         assert(v != nullptr && *v == i);
     }
-    for (int i = 0; i < 5000; i+= 2) {
-        t.erase("key" + std::to_string(i));   
+    for (int i = 0; i < 5000; i += 2) {
+        t.erase("key" + std::to_string(i));
     }
     assert(t.size() == 2500);
     assert(!t.contains("key0") && t.contains("key1"));

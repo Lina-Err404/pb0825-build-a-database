@@ -1,6 +1,6 @@
 #include <cassert>
-#include <iostream>
 #include <cstdio>
+#include <iostream>
 
 #include "commandHandler.h"
 #include "commandParser.h"
@@ -63,8 +63,8 @@ static void testExitAndErrors() {
     bool exited = false;
     run(h, "EXIT", &exited);
     assert(exited);
-    assert(run(h, "BOGUS").rfind("ERROR", 0) == 0); // start with ERROR
-    assert(run(h, "GET").rfind("ERROR", 0) == 0); // missing argument
+    assert(run(h, "BOGUS").rfind("ERROR", 0) == 0);  // start with ERROR
+    assert(run(h, "GET").rfind("ERROR", 0) == 0);    // missing argument
     assert(run(h, "") == "");
 }
 
@@ -77,7 +77,6 @@ static void testDelAndExists() {
     assert(run(h, "DEL a") == "1");
     assert(run(h, "DEL a") == "0");
     assert(run(h, "EXISTS a") == "0");
-
 }
 
 static void testMsetMget() {
@@ -86,15 +85,15 @@ static void testMsetMget() {
     CommandHandler h(s);
     assert(run(h, "MSET a 1 b 2") == "OK");
     assert(run(h, "MGET a b") == "1\n2");
-    assert(run(h, "MGET a zzz b") == "1\n\n2"); // missing key -> empty line
-    assert(run(h, "MSET a 1 b").rfind("ERROR", 0) == 0); // odd argument count
+    assert(run(h, "MGET a zzz b") == "1\n\n2");           // missing key -> empty line
+    assert(run(h, "MSET a 1 b").rfind("ERROR", 0) == 0);  // odd argument count
 }
 
 static void testIncrDecr() {
     std::remove(kTestDb);
     Store s(kTestDb);
     CommandHandler h(s);
-    assert(run(h, "INCR n") == "1"); // missing key starts at 0
+    assert(run(h, "INCR n") == "1");  // missing key starts at 0
     assert(run(h, "INCR n") == "2");
     assert(run(h, "DECR n") == "1");
     run(h, "SET word hello");
@@ -117,7 +116,7 @@ static void testRange() {
     run(h, "MSET d 4 a 1 c 3 b 2 e 5");
     assert(run(h, "RANGE b d") == "b\nc\nd\nEND");
     assert(run(h, "RANGE x z") == "END");
-    assert(run(h, "RANGE d \"\"") == "d\ne\nEND"); // empty end = unbounded
+    assert(run(h, "RANGE d \"\"") == "d\ne\nEND");  // empty end = unbounded
 }
 
 static void testExpireAndTtl() {
@@ -131,10 +130,9 @@ static void testExpireAndTtl() {
     assert(t > 95 && t <= 100);
     assert(run(h, "EXPIRE nope 10") == "0");
     assert(run(h, "TTL nope") == "-2");
-    run(h, "EXPIRE a 0"); // already expired
+    run(h, "EXPIRE a 0");  // already expired
     assert(run(h, "GET a") == "");
     assert(run(h, "TTL a") == "-2");
-
 }
 
 static void testTransactions() {
@@ -158,9 +156,8 @@ static void testTransactions() {
     run(h, "DEL a");
     assert(run(h, "EXISTS a") == "0");
     run(h, "ABORT");
-    assert(run(h, "GET a") == "3"); // back to the committed value
+    assert(run(h, "GET a") == "3");  // back to the committed value
 }
-
 
 int main() {
     testSetGet();

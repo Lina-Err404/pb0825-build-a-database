@@ -10,12 +10,12 @@ static void testPersistsAcrossRestart() {
     std::remove(kPath);
     {
         Store s(kPath);
-        s.set("name", "John Doe"); // val with space
-        s.set("name", "Jane Doe"); // overwrite
+        s.set("name", "John Doe");  // val with space
+        s.set("name", "Jane Doe");  // overwrite
         s.set("empty", "");
-    } // Store destroyed >>> program exited
+    }  // Store destroyed >>> program exited
     {
-        Store s(kPath); // replays the log
+        Store s(kPath);  // replays the log
         assert(s.get("name") && *s.get("name") == "Jane Doe");
         assert(s.get("empty") && s.get("empty")->empty());
         assert(s.get("missing") == nullptr);
@@ -30,12 +30,13 @@ static void testSurvivesTruncatedLastLine() {
         s.set("a", "1");
     }
     std::FILE* f = std::fopen(kPath, "a");
+    assert(f != nullptr);
     std::fputs("SET 1:b 9:trunc", f);
     std::fclose(f);
     Store s(kPath);
     assert(s.get("a") && *s.get("a") == "1");
-    assert(s.get("b")== nullptr);
-    std::remove(kPath); 
+    assert(s.get("b") == nullptr);
+    std::remove(kPath);
 }
 
 static void testDeleteAndFlushSurviveRestart() {
