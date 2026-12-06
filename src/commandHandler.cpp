@@ -3,19 +3,35 @@
 #include "commandHandler.h"
 
 #include <cctype>
+#include <string>
 
 namespace {
 const char* const kOk = "OK";
-const char* const kNil = "(nil)"; // reply to GET for a missing key
+const char* const kNil = ""; // reply to GET for a missing key
 
 std::string upper(std::string s) {
     for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     return s;
 }
 
-std::string wrongArgs(const std::string& cmd) {
-    return "ERROR wrong number of argments for " + cmd;
+std::string makeWrongArgCountError(const std::string& cmd) {
+    return "ERROR wrong number of arguments for " + cmd;
 }
+
+// Parse whole string as a signed 64-bit integer
+// Return false for empty strings, trailing junk, or overflow
+bool parseInteger(const std::string& text, long long& out) {
+    if (text.empty())
+        return false;
+    try {
+        std::size_t used = 0;
+        out = std::stoll(text, &used);
+        return used == text.size();
+    } catch (...) {
+        return false; // if not numb or out of range >>> caller report it
+    }
+}
+
 }
 
 std::optional<std::string> CommandHandler::execute(
@@ -25,7 +41,8 @@ std::optional<std::string> CommandHandler::execute(
     const std::string cmd = upper(args[0]);
 
     if (cmd == "SET") {
-        if (args.size() < 3) return wrongArgs(cmd);
+        if (args.size() < 3) 
+            return makeWrongArgCountError(cmd);
         std::string value = args[2];
         for (std::size_t i = 3; i < args.size(); i++)
             value += " " + args[i];
@@ -35,7 +52,7 @@ std::optional<std::string> CommandHandler::execute(
 
     if (cmd == "GET") {
         if (args.size() != 2)
-            return wrongArgs(cmd);
+            return makeWrongArgCountError(cmd);
         const std::string* value = store_.get(args[1]);
         return value ? *value : std::string(kNil);
     }
@@ -45,5 +62,64 @@ std::optional<std::string> CommandHandler::execute(
         return std::nullopt;
     }
 
+    if (cmd == "DEL") {
+        if (args.size() != 2)
+            return makeWrongArgCountError(cmd);
+        return std::string(store_.del(args[1]) ? "1" : "0"); 
+    }
+
+    if (cmd == "EXISTS") {
+        if (args.size() != 2)
+            return makeWrongArgCountError(cmd);
+        return std::string(store_.exists(args[1]) ? "1" : "0");
+    }
+
+    if (cmd == "MSET") {
+        // need at least one pair, and args must come in pairs
+        if (args.size() < 3 || args.size() % 2 == 0)
+            return makeWrongArgCountError(cmd);
+        for (std::size_t i = 1; i + 1 < args.size(); i += 2) {
+            store_.set(args[i], args[i + 1]);
+        }
+        return std::string(kOk);
+    }
+
+    if (cmd == "MGET") {
+        if (args.size() < 2)
+            return makeWrongArgCountError(cmd);
+        // one line per key, in order. a missing key gives an empty line
+        std::string reply;
+        for (std::size_t i = 1; i < args.size(); i++) {
+            if (i > 1)
+                reply += '\n';
+            const std::string* value = store_.get(args[i]);
+            if (value)
+                reply += *value;
+        }
+        return reply;
+    }
+
+    if (cmd == "INCR" || cmd == "DECR") {
+        if (args.size() != 2)
+            return makeWrongArgCountError(cmd);
+        long long current = 0; // missing key == 0
+        if (const std::string* existing = store_.get(args[1])) {
+            if (!parseInteger(*existing, current)) {
+                return "ERROR value is not an integer";
+            }
+        }
+        current += (cmd == "INCR") ? 1 : -1;
+        const std::string result = std::to_string(current);
+        store_.set(args[1], result);
+        return result;
+    }
+
+    if (cmd == "FLUSHDB") {
+        if (args.size() != 1)
+            return makeWrongArgCountError(cmd);
+        store_.flush();
+        return std::string(kOk);    
+    }
+    
     return "ERROR unknown command " + args[0];
     }
