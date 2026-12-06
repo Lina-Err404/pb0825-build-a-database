@@ -93,12 +93,29 @@ static void testAbortedTransactionNotPersisted() {
     std::remove(kPath);
 }
 
+static void testHashesAndListsPersist() {
+    std::remove(kPath);
+    {
+        Store s(kPath);
+        bool ok = true;
+        s.hset("h", "f", "v", ok);
+        s.push("l", "x", false, ok);
+        s.push("l", "w", true, ok);
+    }
+    Store s(kPath);
+    assert(s.hget("h", "f") && *s.hget("h", "f") == "v");
+    auto items = s.lrange("l", 0, -1);
+    assert(items.size() == 2 && items[0] == "w" && items[1] == "x");
+    std::remove(kPath);
+}
+
 int main() {
     testPersistsAcrossRestart();
     testSurvivesTruncatedLastLine();
     testDeleteAndFlushSurviveRestart();
     testExpiryPersists();
     testAbortedTransactionNotPersisted();
+    testHashesAndListsPersist();
     std::cout << "All store tests passed\n";
     return 0;
 }

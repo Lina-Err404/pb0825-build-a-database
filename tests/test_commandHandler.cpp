@@ -159,6 +159,49 @@ static void testTransactions() {
     assert(run(h, "GET a") == "3");  // back to the committed value
 }
 
+static void testHashes() {
+    std::remove(kTestDb);
+    Store s(kTestDb);
+    CommandHandler h(s);
+    assert(run(h, "HSET user name John") == "1");
+    assert(run(h, "HSET user name Jane") == "0");
+    run(h, "HSET user age 30");
+    assert(run(h, "HGET user name") == "Jane");
+    assert(run(h, "HGET user nope") == "");
+    std::string all = run(h, "HGETALL user");
+    assert(all.find("name\nJane") != std::string::npos);
+    assert(all.find("age\n30") != std::string::npos);
+    assert(all.size() >= 3 && all.substr(all.size() - 3) == "END");
+    run(h, "SET plain x");
+    assert(run(h, "HSET plain f v").rfind("ERROR", 0) == 0);
+}
+
+static void testLists() {
+    std::remove(kTestDb);
+    Store s(kTestDb);
+    CommandHandler h(s);
+    assert(run(h, "RPUSH l b") == "1");
+    assert(run(h, "RPUSH l c") == "2");
+    assert(run(h, "LPUSH l a") == "3");
+    assert(run(h, "LRANGE l 0 -1") == "a\nb\nc\nEND");
+    assert(run(h, "LRANGE l 1 1") == "b\nEND");
+    assert(run(h, "LRANGE nope 0 -1") == "END");
+}
+
+static void testListPop() {
+    std::remove(kTestDb);
+    Store s(kTestDb);
+    CommandHandler h(s);
+    run(h, "RPUSH l a");
+    run(h, "RPUSH l b");
+    run(h, "RPUSH l c");
+    assert(run(h, "LPOP l") == "a");
+    assert(run(h, "RPOP l") == "c");
+    assert(run(h, "LRANGE l 0 -1") == "b\nEND");
+    assert(run(h, "LPOP l") == "b");
+    assert(run(h, "LPOP l") == "");  // empty list
+}
+
 int main() {
     testSetGet();
     testOverwrite();
@@ -173,6 +216,9 @@ int main() {
     testRange();
     testExpireAndTtl();
     testTransactions();
+    testHashes();
+    testLists();
+    testListPop();
     std::cout << "All handler tests passed\n";
     return 0;
 }

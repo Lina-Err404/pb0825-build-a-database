@@ -40,7 +40,6 @@ std::optional<std::string> CommandHandler::execute(const std::vector<std::string
     if (args.empty()) return std::nullopt;  // blank line
 
     const std::string cmd = upper(args[0]);
-
     if (cmd == "BEGIN") {
         if (inTransaction_) return "ERROR already in transaction";
         inTransaction_ = true;
@@ -149,6 +148,52 @@ std::optional<std::string> CommandHandler::execute(const std::vector<std::string
         std::string reply;
         for (const auto& k : store_.range(args[1], args[2])) reply += k + "\n";
         return reply + "END";
+    }
+
+    if (cmd == "HSET") {
+        if (args.size() != 4) return makeWrongArgCountError(cmd);
+        bool ok = true;
+        const bool isNew = store_.hset(args[1], args[2], args[3], ok);
+        if (!ok) return "ERROR wrong type";
+        return std::string(isNew ? "1" : "0");
+    }
+
+    if (cmd == "HGET") {
+        if (args.size() != 3) return makeWrongArgCountError(cmd);
+        const std::string* v = store_.hget(args[1], args[2]);
+        return v ? *v : std::string(kNil);
+    }
+
+    if (cmd == "HGETALL") {
+        if (args.size() != 2) return makeWrongArgCountError(cmd);
+        std::string reply;
+        for (const auto& item : store_.hgetall(args[1])) reply += item + "\n";
+        return reply + "END";
+    }
+
+    if (cmd == "LPUSH" || cmd == "RPUSH") {
+        if (args.size() != 3) return makeWrongArgCountError(cmd);
+        bool ok = true;
+        const std::size_t len = store_.push(args[1], args[2], cmd == "LPUSH", ok);
+        if (!ok) return "ERROR wrong type";
+        return std::to_string(len);
+    }
+
+    if (cmd == "LRANGE") {
+        if (args.size() != 4) return makeWrongArgCountError(cmd);
+        long long start = 0, stop = 0;
+        if (!parseInteger(args[2], start) || !parseInteger(args[3], stop))
+            return "ERROR value is not an integer";
+        std::string reply;
+        for (const auto& item : store_.lrange(args[1], start, stop)) reply += item + "\n";
+        return reply + "END";
+    }
+
+    if (cmd == "LPOP" || cmd == "RPOP") {
+        if (args.size() != 2) return makeWrongArgCountError(cmd);
+        std::string item;
+        if (!store_.pop(args[1], cmd == "LPOP", item)) return std::string(kNil);
+        return item;
     }
 
     return "ERROR unknown command " + args[0];
