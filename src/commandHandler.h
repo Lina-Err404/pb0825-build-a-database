@@ -13,7 +13,7 @@ class CommandHandler {
    public:
     explicit CommandHandler(Store& store) : store_(store) {}
 
-    /* Runs one command. Returns he text to print, or std:nullopt if
+    /* Runs one command. Returns text to print, or std:nullopt if
      *  nothing should be printed (a blank line or EXIT).
      * Sets exitRequested to true when the program should stop
      */
