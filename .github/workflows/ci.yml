@@ -2,25 +2,25 @@ name: CI
 
 on:
   push:
-  pull_request: 
+  pull_request:
 
 jobs:
   build-test-lint:
     runs-on: ubuntu-latest
     steps:
-      -uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      -name: Install lint tools
-      run: sudo apt-get update && sudo apt-get install -y clang-format cppcheck
+      - name: Install lint tools
+        run: sudo apt-get update && sudo apt-get install -y clang-format cppcheck
 
-      -name: Lint (cppcheck) 
-      run: cppcheck --enable=warning,style --error-exitcode=1 --inline-suppr -Isrc src tests
+      - name: Lint (cppcheck)
+        run: cppcheck --enable=warning,style --error-exitcode=1 --inline-suppr -Isrc src tests
 
-      -name: Check formatting (clang-format)
-      run: clang-format --dry-run --Werror src/*.cpp src/*.h tests/*.cpp
+      - name: Check formatting (clang-format)
+        run: clang-format --dry-run --Werror src/*.cpp src/*.h tests/*.cpp
 
-      -name: Build
-      run: make
+      - name: Build
+        run: make
 
-      -name: Test
-      run: make test
+      - name: Test
+        run: make test
