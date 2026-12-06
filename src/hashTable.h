@@ -1,5 +1,4 @@
 // hashTable.h
-// Written without std::map / std::unordered_map, as the assignment requires.
 
 #pragma once
 #include <cstddef>
